@@ -7,7 +7,7 @@ on:
 
 jobs:
   update-html-data:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS) }}
     steps:
       - uses: actions/checkout@v6
 

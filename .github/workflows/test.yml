@@ -1,14 +1,14 @@
 name: Test
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS) }}
 
     steps:
       - uses: actions/checkout@v6

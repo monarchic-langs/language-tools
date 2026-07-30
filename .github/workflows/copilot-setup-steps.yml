@@ -5,16 +5,13 @@ on:
   push:
     paths:
       - .github/workflows/copilot-setup-steps.yml
-  pull_request:
-    paths:
-      - .github/workflows/copilot-setup-steps.yml
 
 permissions:
   contents: read
 
 jobs:
   copilot-setup-steps:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS) }}
 
     steps:
       - uses: actions/checkout@v6

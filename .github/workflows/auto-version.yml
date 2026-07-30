@@ -1,13 +1,22 @@
 name: Auto Version Bump
 
 on:
-  pull_request:
-    types: [opened]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to write, for example v3.3.0
+        required: true
+        type: string
+      ref:
+        description: Branch or ref to update
+        required: false
+        type: string
+        default: master
 
 jobs:
   bump-version:
-    if: startsWith(github.event.pull_request.title, 'v3.')
-    runs-on: ubuntu-latest
+    if: startsWith(inputs.version, 'v3.')
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS) }}
     permissions:
       contents: write
       pull-requests: write
@@ -15,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ inputs.ref }}
 
       - uses: pnpm/action-setup@v6
 
@@ -28,7 +37,7 @@ jobs:
 
       - name: Bump version from PR title
         env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_TITLE: ${{ inputs.version }}
         run: |
           VERSION="$PR_TITLE"
           if [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
