@@ -3,6 +3,8 @@ name: Copilot Setup Steps
 on:
   workflow_dispatch:
   push:
+    branches:
+      - monarchic
     paths:
       - .github/workflows/copilot-setup-steps.yml
 
