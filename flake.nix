@@ -6,6 +6,34 @@
   outputs = {nixpkgs, ...}: let
     system = "x86_64-linux";
     pkgs = nixpkgs.legacyPackages.${system};
+    pname = "vue-language-tools-source";
+    version = "0.0.0";
+    pnpmDeps = pkgs.fetchPnpmDeps {
+      inherit pname version;
+      src = ./.;
+      fetcherVersion = 4;
+      hash = "sha256-CsxZemXNRHrtVmoMLOFNgcOVj2xq7GqXY68AHnMw4pw=";
+    };
+    sourceCheck = name: command:
+      pkgs.stdenv.mkDerivation {
+        inherit pname version pnpmDeps;
+        name = "vue-language-tools-${name}";
+        src = ./.;
+        nativeBuildInputs = [
+          pkgs.nodejs_24
+          pkgs.pnpm
+          pkgs.pnpmConfigHook
+        ];
+        env.CI = "true";
+        buildPhase = ''
+          runHook preBuild
+          ${command}
+          runHook postBuild
+        '';
+        installPhase = ''
+          touch "$out"
+        '';
+      };
   in {
     formatter = {
       ${system} = pkgs.alejandra;
@@ -41,6 +69,12 @@
             test -x "$(command -v vue-language-server)"
             touch $out
           '';
+
+        source-tests = sourceCheck "source-tests" ''
+          pnpm build
+          pnpm vitest run --exclude extensions/vscode/tests/grammar.spec.ts
+        '';
+        source-lint = sourceCheck "source-lint" "pnpm lint";
       };
     };
     devShells = {

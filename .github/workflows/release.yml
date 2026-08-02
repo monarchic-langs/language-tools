@@ -1,75 +1,28 @@
 name: Release
 
 on:
-  workflow_dispatch:
   push:
     tags:
       - 'v*.*.*'
 
 jobs:
-  publish-npm:
-    permissions:
-      contents: read
-      id-token: write # to enable use of OIDC for npm provenance
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS) }}
-    steps:
-      - uses: actions/checkout@v6
+  release-preflight:
+    uses: monarchic-langs/.github/.github/workflows/release.yml@main
+    with:
+      default_branch: monarchic
+    secrets: inherit
 
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-          registry-url: "https://registry.npmjs.org/"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build
-        run: npm run build
-
-      - name: Publish to NPM
-        run: pnpm dlx --package @lerna-lite/cli --package @lerna-lite/publish lerna publish from-package --yes
-
-  publish-vscode-marketplace:
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS) }}
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Publish to VSCode Marketplace
-        working-directory: extensions/vscode
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: pnpm dlx @vscode/vsce publish
-
-  publish-open-vsx:
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS) }}
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Publish to Open VSX
-        working-directory: extensions/vscode
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: pnpm dlx ovsx publish
+  publish:
+    needs: release-preflight
+    uses: monarchic-langs/.github/.github/workflows/manual-command.yml@main
+    with:
+      node_version: "24"
+      pnpm_version: "11.9.0"
+      command: |
+        pnpm install --frozen-lockfile
+        npm run build
+        pnpm dlx --package @lerna-lite/cli --package @lerna-lite/publish lerna publish from-package --yes
+        cd extensions/vscode
+        pnpm dlx @vscode/vsce publish
+        pnpm dlx ovsx publish
+    secrets: inherit
